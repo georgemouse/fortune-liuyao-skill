@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+
+
+# Generated chart/session files at the repository root.
+/*-chart.html
+/*-chart.md
+/session.json

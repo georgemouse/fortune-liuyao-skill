@@ -13,12 +13,19 @@ from run_liuyao import run
 from verify_facts import verify_report
 
 
+PASSED = 0
+
+
 def check(condition: bool, message: str) -> None:
+    global PASSED
     if not condition:
         raise AssertionError(message)
+    PASSED += 1
 
 
 def main() -> None:
+    global PASSED
+    PASSED = 0
     project_root = Path(__file__).resolve().parent.parent
     skill_text = (project_root / "SKILL.md").read_text(encoding="utf-8")
     coin_guide = (project_root / "references" / "manual-coin-casting.md").read_text(encoding="utf-8")
@@ -120,8 +127,9 @@ def main() -> None:
     check("水雷屯" in final_html and "泽雷随" in final_html, "chart missing from final HTML")
     rejected_html, rejected_audit = build_final_report(one_shot, "本卦为乾为天。")
     check(not rejected_audit["accepted"] and not rejected_html, "invalid report produced final HTML")
-    print("standalone fortune-liuyao regression: 39/39 passed")
+    print(f"standalone fortune-liuyao regression: {PASSED}/{PASSED} passed")
 
 
 if __name__ == "__main__":
     main()
+
