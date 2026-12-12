@@ -26,6 +26,15 @@ ROUTING_POLICY = """领域路由由当前 Agent 根据用户完整问题的语�
 DELIVERY_POLICY = """排盘展示不是最终回答。当前聊天回复才是主要交付物，必须继续完成 analysisMethod 要求的综合解读，不得只复述卦名、六亲、给一段简短概括或把全文放进附件；但不要为了篇幅机械扩写。发送前静默确认已经回答所问，解释用神、世应、月日和关键动变如何支持结论，覆盖会实质改变判断的其他结构，并在适用时回答时间趋势和现实建议。敏感分流放行、领域路由、脚本执行、事实校验通过等过程状态属于内部信息，成功时保持静默；只有问题被阻止或发现必须修正的事实冲突时才对用户说明必要结果。传统健康取象属于模型推断，不得伪装成医学诊断，也不得替代现实就医。"""
 
 
+DELIVERY_POLICY += """
+程式欄位名稱與代碼是內部資料，不得直接出現在解讀正文，例如 general、career、relationship、
+same_element、generated_by、controlled_by、day_clash、punishment_component、selectionStatus、
+strengthEvidence、conclusionScope。請以自然中文說明：same_element 為比和；
+月日為作用方時，generated_by 表示爻生月日、洩氣於月日，controlled_by 表示爻剋月日。
+正文使用使用者偏好的繁簡中文；臺灣繁中環境用資料、軟體、視窗等用語。
+"""
+
+
 FOLLOW_UP_POLICY = """若用户在当前对话继续追问同一事项，沿用本次 payload 锁定的原始占问、起卦时间、月日、爻值、chart、deterministicRuleFacts、用神主线和首次判断，不重新起卦，不因当前日期变化重算原盘，也不为了迎合用户改写首次结论。原因、应期和术语追问直接补充；主动、等待或换方案属于原事项下的策略分析，不得写成新盘面事实；现实进展未改变事项、对象、目标和时间范围时继续沿用原盘，发生实质变化时才说明需要新占问；反馈结果时按原条件复盘，不事后改写结论。后续回答直接回应新问题，给最相关原盘依据和一个现实行动，不机械重复整篇报告，不自动重做 HTML 或分享图。"""
 
 
@@ -53,8 +62,6 @@ DETERMINISTIC_FACT_FIELDS = (
     "schoolProfile",
     "shiPosition",
     "yingPosition",
-    "lineFacts",
-    "hiddenLineFacts",
     "branchRelationFacts",
     "threeHarmonyFacts",
     "punishmentFacts",
@@ -98,6 +105,16 @@ def _select_fields(analysis: dict[str, Any], fields: tuple[str, ...]) -> dict[st
     return {key: analysis[key] for key in fields if key in analysis}
 
 
+def _position_context(context: Any) -> Any:
+    if not isinstance(context, dict):
+        return context
+    return {
+        key: {k: v for k, v in value.items() if k != "line"}
+        if key in ("shi", "ying") and isinstance(value, dict) else value
+        for key, value in context.items()
+    }
+
+
 def build_packet(chart_response: dict[str, Any]) -> dict[str, Any]:
     chart_response = chart_response.get("result") or chart_response
     if not isinstance(chart_response, dict):
@@ -121,7 +138,11 @@ def build_packet(chart_response: dict[str, Any]) -> dict[str, Any]:
         "calendar": chart_response.get("calendar"),
         "castingAudit": chart_response.get("castingAudit"),
         "chart": chart,
-        "deterministicRuleFacts": _select_fields(analysis, DETERMINISTIC_FACT_FIELDS),
+        "deterministicRuleFacts": {
+            **_select_fields(analysis, DETERMINISTIC_FACT_FIELDS),
+            "contextArguments": _position_context(analysis.get("contextArguments")),
+            "lineReference": "完整六爻與伏神資料請依 position 查閱 chart.lines 與 chart.hiddenLines；本節不重複。",
+        },
         "routingGuidance": {
             **_select_fields(analysis, ROUTING_GUIDANCE_FIELDS),
             "authority": "advisory",
@@ -134,7 +155,7 @@ def build_packet(chart_response: dict[str, Any]) -> dict[str, Any]:
         "analysisMethod": _load_method(category),
     }
     return {
-        "schemaVersion": "fortune-liuyao-interpretation-packet.v1",
+        "schemaVersion": "fortune-liuyao-interpretation-packet.v2",
         "pipeline": [
             "deterministic_chart",
             "deterministic_rule_facts",
@@ -166,3 +187,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
