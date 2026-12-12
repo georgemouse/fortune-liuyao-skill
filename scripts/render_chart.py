@@ -8,6 +8,8 @@ import json
 import re
 from pathlib import Path
 
+from chinese_locale import DISPLAY_PAIRS
+
 from render_chart_text import render as render_markdown
 
 
@@ -69,9 +71,29 @@ def render_html(data: dict[str, object], report: str | None = None) -> str:
         raise ValueError("input must contain a chart response or an object at 'result'")
     template_path = Path(__file__).resolve().parents[1] / "assets" / "liuyao-viewer.html"
     template = template_path.read_text(encoding="utf-8")
+    if source.get("locale") == "zh-TW":
+        mapping = json.dumps(DISPLAY_PAIRS, ensure_ascii=False)
+        # Translate rendered UI text only, never executable code, data, questions or report prose.
+        localization = """const twMap = __MAP__;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const n = walker.currentNode;
+        if (!n.parentElement.closest('script,style,.question,.interpretation')) {
+          n.textContent = [...n.textContent].map(c => twMap[c] || c).join('');
+        }
+      }
+      document.documentElement.lang = 'zh-TW';
+      document.title = [...document.title].map(c => twMap[c] || c).join('');
+      """
+        template = template.replace("    }\n    const loader=", "      " + localization.replace("__MAP__", mapping) + "\n    }\n    const loader=")
+        template = template.replace('"zh-CN",', '"zh-TW",')
+        template = template.replace("hour12:false", "hour12:false,timeZone:(calTimezone||'Asia/Taipei')")
+        template = template.replace("    function formatTime", "    let calTimezone = 'Asia/Taipei';\n    function formatTime")
+        template = template.replace("      const q=", "      calTimezone = cal.timezone || 'Asia/Taipei';\n      const q=")
+        template = template.replace("PingFang SC", "PingFang TC").replace("Noto Sans SC", "Noto Sans TC")
     embedded = json.dumps(json.dumps(source, ensure_ascii=False), ensure_ascii=False)[1:-1]
     embedded = embedded.replace("<", "\\u003c").replace(">", "\\u003e")
-    report_json = json.dumps(render_report(report), ensure_ascii=False)
+    report_json = json.dumps(render_report(report).replace("综合解读", "綜合解讀") if source.get("locale") == "zh-TW" else render_report(report), ensure_ascii=False)
     report_json = report_json.replace("<", "\\u003c").replace(">", "\\u003e")
     return template.replace("__LIUYAO_DATA__", embedded).replace('"__LIUYAO_REPORT__"', report_json)
 
@@ -90,3 +112,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
