@@ -167,7 +167,7 @@ def _najia(hexagram: dict[str, Any], position: int) -> tuple[str, str, str]:
 
 
 def _void_branches(day_ganzhi: str) -> list[str]:
-    if len(day_ganzhi) != 2 or day_ganzhi[0] not in STEMS or day_ganzhi[1] not in BRANCHES:
+    if len(day_ganzhi) != 2 or day_ganzhi[0] not in STEMS or day_ganzhi[1] not in BRANCHES or STEMS.index(day_ganzhi[0]) % 2 != BRANCHES.index(day_ganzhi[1]) % 2:
         raise ValueError("dayGanzhi must be a valid stem-branch pair")
     start = (BRANCHES.index(day_ganzhi[1]) - STEMS.index(day_ganzhi[0])) % 12
     return [BRANCHES[(start - 2) % 12], BRANCHES[(start - 1) % 12]]
@@ -330,6 +330,8 @@ def build_chart(
             "isMonthBreak": CLASH[month_branch] == branch,
             "isDayClash": CLASH[day_branch] == branch,
             "monthRelation": month_relation, "dayRelation": day_relation,
+            "monthBranchRelations": _branch_relations(month_branch, branch),
+            "dayBranchRelations": _branch_relations(day_branch, branch),
             "strengthEvidence": {"status": _strength_status(signals), "signals": signals},
             "changedLine": changed_line,
         })
@@ -476,3 +478,4 @@ def build_chart(
         "analysis": analysis,
         "deterministicRuleFacts": analysis,
     }
+
