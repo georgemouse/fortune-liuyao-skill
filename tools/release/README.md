@@ -5,7 +5,7 @@
 ## 架構與驗證
 
 GitHub 是程式來源，Google Drive 是核准發行來源。workflow 由 GitHub Release published 或
-workflow_dispatch 觸發；不在普通 push 時發布。目標 SHA 必須在 main 歷史內。
+workflow_dispatch 觸發；不在普通 push 時發布。發行工具 PR 另跑不含憑證的 verify 工作，只驗證、不發布。目標 SHA 必須在 main 歷史內。
 發行工具使用受信任 main 的確切 control revision；建置測試工作不接觸 Drive 憑證。
 drive-release Environment 的 publish 工作在所有驗證通過後才取得憑證。
 

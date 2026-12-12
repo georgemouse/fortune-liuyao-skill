@@ -76,6 +76,7 @@ def validate(source, phase):
             record = dict(phase=phase, command=command, exit_code=result.returncode,
                           stdout=result.stdout, stderr=result.stderr)
             records.append(record)
+            print(json.dumps(record, ensure_ascii=False))
             require(result.returncode == 0, "required validation failed: "+" ".join(command))
             if "--selfcheck" in command:
                 require(json.loads(result.stdout).get("status") == "READY", "selfcheck not ready")
