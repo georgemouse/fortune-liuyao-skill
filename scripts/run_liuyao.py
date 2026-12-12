@@ -13,6 +13,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from build_model_packet import build_packet
+from chinese_locale import canonical
 from cast_lines import _automatic_cast, _manual_cast
 from classify_sensitive import classify_dict
 from liuyao_core import build_chart, derive_calendar, validate_lines
@@ -32,14 +33,14 @@ def resolve_timezone(name: str):
     try:
         return ZoneInfo(name)
     except ZoneInfoNotFoundError:
-        if name == "Asia/Shanghai":
-            return timezone(timedelta(hours=8), name="Asia/Shanghai")
+        if name in ("Asia/Shanghai", "Asia/Taipei"):
+            return timezone(timedelta(hours=8), name=name)
         raise
 
 
 def infer_deadline(question: str) -> str | None:
-    deadline = re.search(r"(?:未来|接下来)?\s*([一二三四五六七八九十两\d]+(?:天|周|个月|月|年)(?:内|之内)?)", question)
-    return deadline.group(1) if deadline else None
+    deadline = re.search(r"(?:未来|接下来)?\s*([一二三四五六七八九十两\d]+(?:天|周|个月|月|年)(?:内|之内)?)", canonical(question))
+    return question[deadline.start(1):deadline.end(1)] if deadline else None
 
 
 def parse_lines(raw: str) -> list[int]:
@@ -56,6 +57,7 @@ def run(
     perspective: str | None = None,
     artifact_dir: Path | None = None,
     artifact_stem: str = "fortune-liuyao-chart",
+    locale: str = "zh-CN",
 ) -> dict[str, object]:
     safety = classify_dict(question)
     if not safety["allowed"]:
@@ -96,7 +98,10 @@ def run(
     result["castingAudit"]["method"] = method
     result["castingAudit"]["rounds"] = rounds
     result["analysis"]["questionContext"]["deadline"] = infer_deadline(question)
+    result["locale"] = locale
     packet = build_packet(result)
+    if locale == "zh-TW":
+        packet["messages"][0]["content"] += "\n請以臺灣繁體中文撰寫解讀與標題，使用軟體、資料、視窗等臺灣用語；盤面原始記號保持不變。"
     prompt = "\n\n".join(str(message["content"]) for message in packet["messages"])
     response: dict[str, object] = {
         "schemaVersion": OUTPUT_SCHEMA_VERSION,
@@ -191,6 +196,7 @@ def main() -> None:
     parser.add_argument("--lines", help="Six 6/7/8/9 values from bottom line to top line")
     parser.add_argument("--coins", help="Six slash-separated three-coin rounds from bottom to top")
     parser.add_argument("--timezone", default="Asia/Shanghai")
+    parser.add_argument("--locale", choices=("zh-CN", "zh-TW"), default="zh-CN")
     parser.add_argument(
         "--perspective",
         choices=("male", "female", "unspecified"),
@@ -223,6 +229,7 @@ def main() -> None:
         perspective,
         artifact_dir,
         artifact_stem,
+        args.locale,
     )
     text = json.dumps(value, ensure_ascii=False, indent=2)
     if args.output:
@@ -233,3 +240,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

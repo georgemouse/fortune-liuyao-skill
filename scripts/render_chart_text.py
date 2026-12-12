@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from chinese_locale import display
 from pathlib import Path
 
 
@@ -69,7 +70,8 @@ def render(data: dict[str, object]) -> str:
     candidates = analysis.get("candidates") or []
     candidate_text = "；".join(f"{'伏神' if row.get('hidden') else '第'+str(row.get('position'))+'爻'} {row.get('sixRelative')}{row.get('najiaBranch')}" for row in candidates) or "待结合问题确认"
     rows.extend(["", f"**用神主线：** {analysis.get('yongshenRelative') or '待确认'}", f"**用神候选：** {candidate_text}", "", "> 本内容基于玄学体系生成，仅供文化爱好与思维参考，不构成任何重大人生决策的专业建议。"])
-    return "\n".join(rows) + "\n"
+    locale = source.get("locale", "zh-CN")
+    return "\n".join(row if row.startswith("**所问：**") else display(row, locale) for row in rows) + "\n"
 
 
 def main() -> None:
@@ -86,3 +88,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

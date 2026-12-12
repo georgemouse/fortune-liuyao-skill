@@ -162,3 +162,13 @@ python scripts/render_final_report.py --session session.json --report report.md 
 - 展示规则：[frontend-contract.md](references/frontend-contract.md)
 - 标准分享图：[share-card-contract.md](references/share-card-contract.md)
 - 同卦追问：[follow-up-dialogue.md](references/follow-up-dialogue.md)
+
+
+
+## 臺灣繁體中文環境
+
+使用者以繁體中文互動時，統一入口加上 `--locale zh-TW`；位於臺灣的起卦使用 `--timezone Asia/Taipei`。語言不能用來推定所在地；其他地區沿用使用者所在地時區。時區資料缺失時的 UTC+8 備援僅供現在起卦，不作歷史夏令時間換算。
+
+使用新臺幣或其他硬幣時，不以國徽、人物或花卉推定正反面。先約定面額數字面為「正」（3），另一面為「反」（2），六次固定；若使用者採其他約定，保留其紀錄並確認最終爻值。已有六個爻值就直接使用，勿重擲。
+
+繁中輸出僅轉換介面與排盤詞彙，保留原始問題及解讀原文；解讀由 Agent 直接以臺灣繁體中文撰寫。排盤 JSON 內部記號維持既有格式。
